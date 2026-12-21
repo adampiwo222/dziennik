@@ -1,0 +1,1064 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="Dziennik Dnia">
+<title>Dziennik Dnia: Plan, Siłownia, Makro</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' rx='22' fill='%234f46e5'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EDD%3C/text%3E%3C/svg%3E">
+<link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%234f46e5'/%3E%3Ctext x='50' y='68' font-size='52' text-anchor='middle' fill='white' font-family='Arial' font-weight='bold'%3EDD%3C/text%3E%3C/svg%3E">
+<script src="https://cdn.tailwindcss.com"></script>
+<style>
+  html, body { -webkit-tap-highlight-color: transparent; overscroll-behavior-y: none; }
+  .pt-safe { padding-top: env(safe-area-inset-top); }
+  .pb-safe { padding-bottom: calc(env(safe-area-inset-bottom) + 0.25rem); }
+  .bar { transition: width .35s ease; }
+  input[type=time]::-webkit-calendar-picker-indicator { opacity: .5; }
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { scrollbar-width: none; }
+  #toast { transition: opacity .25s ease, transform .25s ease; }
+</style>
+</head>
+<body class="bg-slate-100 text-slate-800 antialiased">
+
+<div class="max-w-md mx-auto min-h-screen flex flex-col bg-slate-50">
+  <header class="sticky top-0 z-20 bg-white/95 backdrop-blur border-b border-slate-200 pt-safe">
+    <div class="flex items-center justify-between px-4 pt-2">
+      <h1 class="text-base font-bold tracking-tight text-slate-900">Dziennik Dnia</h1>
+      <button data-action="open-settings" aria-label="Ustawienia" class="w-11 h-11 -mr-2 flex items-center justify-center rounded-full text-slate-500 hover:bg-slate-100 active:bg-slate-200">
+        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+      </button>
+    </div>
+    <div class="flex items-center gap-2 px-3 pb-3">
+      <button data-action="prev-day" class="h-11 px-3 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold active:bg-slate-200 flex items-center gap-1 shrink-0">
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M15 19l-7-7 7-7"/></svg>
+        Poprzedni dzień
+      </button>
+      <button data-action="go-today" class="flex-1 min-w-0 text-center leading-tight rounded-xl py-1 active:bg-slate-100" aria-label="Wróć do dzisiaj">
+        <div id="dateLabel" class="font-semibold text-slate-900 truncate"></div>
+        <div id="dateSub" class="text-xs"></div>
+      </button>
+      <button data-action="next-day" class="h-11 px-3 rounded-xl bg-slate-100 text-slate-700 text-sm font-semibold active:bg-slate-200 flex items-center gap-1 shrink-0">
+        Następny dzień
+        <svg class="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2.5"><path stroke-linecap="round" stroke-linejoin="round" d="M9 5l7 7-7 7"/></svg>
+      </button>
+    </div>
+  </header>
+
+  <main id="view" class="flex-1 px-3 pt-4 pb-32"></main>
+</div>
+
+<nav class="fixed bottom-0 inset-x-0 z-20 bg-white border-t border-slate-200 pb-safe">
+  <div class="max-w-md mx-auto grid grid-cols-3">
+    <button data-action="tab" data-tab="plan" class="nav-btn h-16 flex flex-col items-center justify-center gap-1 text-xs font-semibold">
+      <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"/></svg>
+      Plan dnia
+    </button>
+    <button data-action="tab" data-tab="gym" class="nav-btn h-16 flex flex-col items-center justify-center gap-1 text-xs font-semibold">
+      <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M6.5 6.5v11M17.5 6.5v11M3.5 9v6M20.5 9v6M6.5 12h11"/></svg>
+      Siłownia
+    </button>
+    <button data-action="tab" data-tab="macro" class="nav-btn h-16 flex flex-col items-center justify-center gap-1 text-xs font-semibold">
+      <svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M12 21c-4.4 0-7-3.3-7-7.5C5 9 8 6.5 12 7c4-.5 7 2 7 6.5 0 4.2-2.6 7.5-7 7.5zM12 7c0-2 1-3.5 3-4"/></svg>
+      Makro
+    </button>
+  </div>
+</nav>
+
+<div id="modal" class="fixed inset-0 z-40 hidden" role="dialog" aria-modal="true" aria-labelledby="settingsTitle">
+  <div data-action="close-settings" class="absolute inset-0 bg-slate-900/40"></div>
+  <div class="absolute inset-x-0 bottom-0 max-w-md mx-auto bg-white rounded-t-3xl shadow-2xl max-h-[90vh] overflow-y-auto pb-safe">
+    <div class="sticky top-0 bg-white flex items-center justify-between px-5 pt-4 pb-3 border-b border-slate-100">
+      <h2 id="settingsTitle" class="text-lg font-bold">Ustawienia</h2>
+      <button data-action="close-settings" aria-label="Zamknij" class="w-10 h-10 rounded-full bg-slate-100 text-slate-600 text-xl leading-none active:bg-slate-200">×</button>
+    </div>
+    <div class="px-5 py-4 space-y-6">
+      <form id="goalsForm" class="space-y-3">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-slate-500">Dzienne cele makro</h3>
+        <div class="grid grid-cols-2 gap-3">
+          <label class="block text-sm font-medium text-slate-600">Kalorie (kcal)
+            <input id="gKcal" inputmode="numeric" class="mt-1 w-full h-12 px-3 rounded-xl border border-slate-300 text-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </label>
+          <label class="block text-sm font-medium text-slate-600">Białko (g)
+            <input id="gP" inputmode="numeric" class="mt-1 w-full h-12 px-3 rounded-xl border border-slate-300 text-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </label>
+          <label class="block text-sm font-medium text-slate-600">Węglowodany (g)
+            <input id="gC" inputmode="numeric" class="mt-1 w-full h-12 px-3 rounded-xl border border-slate-300 text-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </label>
+          <label class="block text-sm font-medium text-slate-600">Tłuszcze (g)
+            <input id="gF" inputmode="numeric" class="mt-1 w-full h-12 px-3 rounded-xl border border-slate-300 text-lg focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          </label>
+        </div>
+        <p id="goalsHint" class="text-xs text-slate-500"></p>
+        <div class="flex gap-2">
+          <button type="button" data-action="goals-calc" class="flex-1 h-12 rounded-xl bg-slate-100 text-slate-700 font-semibold active:bg-slate-200">Kcal z makro</button>
+          <button type="submit" class="flex-1 h-12 rounded-xl bg-indigo-600 text-white font-semibold active:bg-indigo-700">Zapisz cele</button>
+        </div>
+      </form>
+
+      <div class="space-y-3">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-slate-500">Kopia zapasowa</h3>
+        <button data-action="export" class="w-full h-12 rounded-xl border border-slate-300 font-semibold active:bg-slate-100">⬇ Eksportuj dane (JSON)</button>
+        <button data-action="import" class="w-full h-12 rounded-xl border border-slate-300 font-semibold active:bg-slate-100">⬆ Importuj dane (JSON)</button>
+        <p class="text-xs text-slate-500">Dane są zapisywane tylko w tej przeglądarce. Import zastępuje wszystkie obecne dane zawartością pliku.</p>
+      </div>
+
+      <div class="space-y-3 pb-4">
+        <h3 class="text-sm font-bold uppercase tracking-wide text-rose-500">Strefa niebezpieczna</h3>
+        <button data-action="wipe" class="w-full h-12 rounded-xl border border-rose-300 text-rose-600 font-semibold active:bg-rose-50">Usuń wszystkie dane</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="fixed left-1/2 bottom-24 z-50 -translate-x-1/2 translate-y-2 opacity-0 pointer-events-none bg-slate-900 text-white text-sm font-medium px-4 py-3 rounded-xl shadow-lg max-w-[90vw] text-center"></div>
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+
+<script>
+(function () {
+  'use strict';
+
+  const STORE_KEY = 'dziennikDnia_v1';
+  const DEFAULT_GOALS = { kcal: 2500, p: 160, c: 280, f: 80 };
+  const DEFAULT_TEMPLATES = [
+    { name: 'Owsianka białkowa', kcal: 520, p: 38, c: 68, f: 11 },
+    { name: 'Kurczak z ryżem i warzywami', kcal: 650, p: 52, c: 78, f: 13 },
+    { name: 'Skyr z owocami', kcal: 240, p: 24, c: 30, f: 2 },
+    { name: 'Jajecznica z 3 jaj + 2 kromki chleba', kcal: 460, p: 26, c: 34, f: 24 },
+    { name: 'Shake białkowy na mleku', kcal: 230, p: 30, c: 14, f: 6 }
+  ];
+  const EXERCISE_SUGGESTIONS = [
+    'Wyciskanie sztangi leżąc', 'Przysiad ze sztangą', 'Martwy ciąg', 'Wiosłowanie sztangą',
+    'Wyciskanie żołnierskie', 'Podciąganie', 'Wyciskanie hantli na skosie', 'Uginanie ramion ze sztangą',
+    'Hip thrust', 'Wykroki z hantlami', 'Ściąganie drążka wyciągu', 'Prostowanie nóg na maszynie'
+  ];
+
+  const $ = (s, r = document) => r.querySelector(s);
+  const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
+  const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const nf = new Intl.NumberFormat('pl-PL', { maximumFractionDigits: 1 });
+  const fmt = n => nf.format(Math.round((+n || 0) * 10) / 10);
+  const parseNum = v => {
+    if (v === null || v === undefined || v === '') return 0;
+    const n = parseFloat(String(v).replace(',', '.'));
+    return isFinite(n) ? n : 0;
+  };
+  const pad = n => String(n).padStart(2, '0');
+  const dateToStr = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const strToDate = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+  const todayStr = () => dateToStr(new Date());
+  const addDays = (s, n) => { const d = strToDate(s); d.setDate(d.getDate() + n); return dateToStr(d); };
+  const toMin = t => {
+    if (!t || !/^\d{1,2}:\d{2}/.test(t)) return 0;
+    const [h, m] = t.split(':').map(Number);
+    return h * 60 + m;
+  };
+  const fromMin = m => {
+    m = Math.max(0, Math.min(1439, Math.round(m)));
+    return pad(Math.floor(m / 60)) + ':' + pad(m % 60);
+  };
+  const durLabel = min => {
+    const h = Math.floor(min / 60), m = min % 60;
+    if (!h) return `${m} min`;
+    return m ? `${h} h ${m} min` : `${h} h`;
+  };
+  const shortDate = s => {
+    const d = strToDate(s);
+    const wd = new Intl.DateTimeFormat('pl-PL', { weekday: 'short' }).format(d);
+    return `${wd} ${pad(d.getDate())}.${pad(d.getMonth() + 1)}`;
+  };
+  const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
+  const nameKey = s => String(s || '').trim().toLowerCase().replace(/\s+/g, ' ');
+
+  const ICON_CHECK = '<svg class="w-6 h-6" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="3"><path stroke-linecap="round" stroke-linejoin="round" d="M5 13l4 4L19 7"/></svg>';
+  const ICON_TRASH = '<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6M9 7V4a1 1 0 011-1h4a1 1 0 011 1v3M4 7h16"/></svg>';
+  const ICON_EDIT = '<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M15.232 5.232l3.536 3.536M4 20h4L18.5 9.5a2.5 2.5 0 00-3.536-3.536L4 16.5V20z"/></svg>';
+  const ICON_STAR = '<svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8"><path stroke-linecap="round" stroke-linejoin="round" d="M11.48 3.5a.56.56 0 011.04 0l2.13 5.1 5.5.44c.5.04.7.66.32.99l-4.2 3.6 1.28 5.37a.56.56 0 01-.84.61L12 16.73l-4.71 2.88a.56.56 0 01-.84-.61l1.28-5.37-4.2-3.6a.56.56 0 01.32-.99l5.5-.44 2.13-5.1z"/></svg>';
+
+  const CARD = 'bg-white rounded-2xl border border-slate-200 shadow-sm';
+  const INPUT = 'w-full h-12 px-3 rounded-xl border border-slate-300 bg-white text-base focus:outline-none focus:ring-2 focus:ring-indigo-400 focus:border-indigo-400';
+  const LABEL = 'block text-xs font-semibold text-slate-500 mb-1';
+  const H2 = 'text-sm font-bold uppercase tracking-wide text-slate-500';
+
+  function normMeal(m) {
+    const o = {
+      id: (m && m.id) || uid(),
+      name: String((m && m.name) || 'Posiłek').slice(0, 100),
+      kcal: parseNum(m && m.kcal), p: parseNum(m && m.p), c: parseNum(m && m.c), f: parseNum(m && m.f)
+    };
+    if (m && m.at) o.at = String(m.at);
+    return o;
+  }
+
+  function normalize(raw) {
+    const d = raw && typeof raw === 'object' ? raw : {};
+    const days = {};
+    if (d.days && typeof d.days === 'object') {
+      for (const [k, v] of Object.entries(d.days)) {
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(k) || !v || typeof v !== 'object') continue;
+        days[k] = {
+          plan: Array.isArray(v.plan) ? v.plan.filter(Boolean).map(p => ({
+            id: p.id || uid(),
+            from: /^\d{2}:\d{2}$/.test(p.from) ? p.from : '08:00',
+            to: /^\d{2}:\d{2}$/.test(p.to) ? p.to : (/^\d{2}:\d{2}$/.test(p.from) ? p.from : '09:00'),
+            name: String(p.name || '').slice(0, 120),
+            prio: p.prio === 'high' ? 'high' : 'normal',
+            done: !!p.done
+          })) : [],
+          gym: Array.isArray(v.gym) ? v.gym.filter(Boolean).map(ex => ({
+            id: ex.id || uid(),
+            name: String(ex.name || 'Ćwiczenie').slice(0, 80),
+            sets: Array.isArray(ex.sets) ? ex.sets.filter(Boolean).map(s => ({
+              id: s.id || uid(),
+              kg: s.kg == null ? '' : String(s.kg),
+              reps: s.reps == null ? '' : String(s.reps)
+            })) : []
+          })) : [],
+          meals: Array.isArray(v.meals) ? v.meals.filter(Boolean).map(normMeal) : []
+        };
+      }
+    }
+    const templates = Array.isArray(d.templates) ? d.templates.filter(Boolean).map(normMeal) : DEFAULT_TEMPLATES.map(normMeal);
+    const goals = {};
+    for (const k of Object.keys(DEFAULT_GOALS)) {
+      const v = d.goals ? parseNum(d.goals[k]) : 0;
+      goals[k] = v > 0 ? v : DEFAULT_GOALS[k];
+    }
+    return { version: 1, days, templates, goals, tab: ['plan', 'gym', 'macro'].includes(d.tab) ? d.tab : 'plan' };
+  }
+
+  function load() {
+    try {
+      const raw = localStorage.getItem(STORE_KEY);
+      if (raw) return normalize(JSON.parse(raw));
+    } catch (e) { }
+    return normalize(null);
+  }
+
+  let state = load();
+  let currentDate = todayStr();
+  let planEditId = null;
+  let templFilter = '';
+  let toastTimer = null;
+
+  function save() {
+    for (const k of Object.keys(state.days)) {
+      const v = state.days[k];
+      if (!v.plan.length && !v.gym.length && !v.meals.length) delete state.days[k];
+    }
+    try {
+      localStorage.setItem(STORE_KEY, JSON.stringify(state));
+      return true;
+    } catch (e) {
+      toast('Błąd zapisu – pamięć przeglądarki może być pełna');
+      return false;
+    }
+  }
+
+  const emptyDay = () => ({ plan: [], gym: [], meals: [] });
+  const peekDay = (ds = currentDate) => state.days[ds] || emptyDay();
+  const getDay = (ds = currentDate) => state.days[ds] || (state.days[ds] = emptyDay());
+
+  function toast(msg) {
+    const t = $('#toast');
+    t.textContent = msg;
+    t.classList.remove('opacity-0', 'translate-y-2');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.add('opacity-0', 'translate-y-2'), 2200);
+  }
+
+  function renderHeader() {
+    const d = strToDate(currentDate);
+    const label = new Intl.DateTimeFormat('pl-PL', { weekday: 'long', day: 'numeric', month: 'long' }).format(d);
+    $('#dateLabel').textContent = cap(label);
+    const t = todayStr();
+    let sub, cls;
+    if (currentDate === t) { sub = 'Dziś'; cls = 'text-indigo-600 font-semibold'; }
+    else if (currentDate === addDays(t, -1)) { sub = 'Wczoraj · dotknij, by wrócić do dziś'; cls = 'text-slate-500'; }
+    else if (currentDate === addDays(t, 1)) { sub = 'Jutro · dotknij, by wrócić do dziś'; cls = 'text-slate-500'; }
+    else { sub = d.getFullYear() + ' · dotknij, by wrócić do dziś'; cls = 'text-slate-500'; }
+    const s = $('#dateSub');
+    s.textContent = sub;
+    s.className = 'text-xs truncate ' + cls;
+  }
+
+  function renderNav() {
+    document.querySelectorAll('.nav-btn').forEach(b => {
+      const active = b.dataset.tab === state.tab;
+      b.classList.toggle('text-indigo-600', active);
+      b.classList.toggle('text-slate-400', !active);
+      b.setAttribute('aria-current', active ? 'page' : 'false');
+    });
+  }
+
+  function render() {
+    renderHeader();
+    renderNav();
+    const v = $('#view');
+    if (state.tab === 'plan') v.innerHTML = planHTML();
+    else if (state.tab === 'gym') v.innerHTML = gymHTML();
+    else v.innerHTML = macroHTML();
+  }
+
+  /* ---------------- PLAN DNIA ---------------- */
+
+  const sortPlan = arr => [...arr].sort((a, b) => toMin(a.from) - toMin(b.from) || toMin(a.to) - toMin(b.to) || a.name.localeCompare(b.name, 'pl'));
+  const blockMin = i => Math.max(0, toMin(i.to) - toMin(i.from));
+
+  function defaultTimes(items) {
+    let from;
+    if (items.length) from = Math.max(...items.map(i => toMin(i.to)));
+    else if (currentDate === todayStr()) {
+      const n = new Date();
+      from = Math.ceil((n.getHours() * 60 + n.getMinutes()) / 30) * 30;
+    } else from = 8 * 60;
+    from = Math.min(from, 23 * 60);
+    return { from: fromMin(from), to: fromMin(from + 60), name: '', prio: 'normal' };
+  }
+
+  function planItemHTML(i, isToday, nowMin) {
+    const f = toMin(i.from), t = toMin(i.to);
+    const isNow = isToday && !i.done && nowMin >= f && nowMin < t;
+    const late = isToday && !i.done && t <= nowMin;
+    const high = i.prio === 'high';
+    return `
+      <div class="flex items-center gap-3 ${CARD} p-3 mb-2 ${isNow ? '!border-indigo-400 ring-2 ring-indigo-100' : ''} ${high && !i.done ? 'border-l-4 !border-l-rose-400' : ''}">
+        <button data-action="plan-toggle" data-id="${i.id}" role="checkbox" aria-checked="${i.done}" aria-label="Zrobione: ${esc(i.name)}"
+          class="shrink-0 w-12 h-12 rounded-xl border-2 flex items-center justify-center transition ${i.done ? 'bg-emerald-500 border-emerald-500 text-white' : 'border-slate-300 bg-white text-transparent active:bg-slate-100'}">${ICON_CHECK}</button>
+        <div class="flex-1 min-w-0 ${i.done ? 'opacity-60' : ''}">
+          <div class="flex flex-wrap items-center gap-1.5 text-sm">
+            <span class="font-semibold tabular-nums ${late ? 'text-rose-600' : 'text-slate-500'}">${i.from}–${i.to}</span>
+            ${high ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-100 text-rose-700">Wysoki</span>' : ''}
+            ${isNow ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-indigo-100 text-indigo-700">Teraz</span>' : ''}
+            ${late ? '<span class="text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-600">Po czasie</span>' : ''}
+          </div>
+          <div class="font-medium text-slate-900 break-words ${i.done ? 'line-through' : ''}">${esc(i.name)}</div>
+        </div>
+        <div class="flex flex-col gap-1 shrink-0">
+          <button data-action="plan-edit" data-id="${i.id}" aria-label="Edytuj" class="w-9 h-9 rounded-lg text-slate-400 flex items-center justify-center active:bg-slate-100">${ICON_EDIT}</button>
+          <button data-action="plan-delete" data-id="${i.id}" aria-label="Usuń" class="w-9 h-9 rounded-lg text-slate-400 flex items-center justify-center active:bg-rose-50 active:text-rose-600">${ICON_TRASH}</button>
+        </div>
+      </div>`;
+  }
+
+  function planHTML() {
+    const d = peekDay();
+    const items = sortPlan(d.plan);
+    const total = items.length;
+    const doneItems = items.filter(i => i.done);
+    const pct = total ? Math.round(doneItems.length / total * 100) : 0;
+    const totMin = items.reduce((s, i) => s + blockMin(i), 0);
+    const doneMin = doneItems.reduce((s, i) => s + blockMin(i), 0);
+    const timePct = totMin ? Math.round(doneMin / totMin * 100) : 0;
+    const undone = total - doneItems.length;
+    const isToday = currentDate === todayStr();
+    const n = new Date();
+    const nowMin = n.getHours() * 60 + n.getMinutes();
+    const editing = planEditId ? d.plan.find(i => i.id === planEditId) : null;
+    if (planEditId && !editing) planEditId = null;
+    const v = editing || defaultTimes(items);
+    const prevPlan = peekDay(addDays(currentDate, -1)).plan;
+
+    return `
+      <section class="${CARD} p-4 mb-4">
+        <div class="flex items-end justify-between mb-2">
+          <div>
+            <div class="${H2}">Postęp dnia</div>
+            <div class="text-3xl font-bold text-slate-900">${pct}%</div>
+          </div>
+          <div class="text-right">
+            <div class="font-semibold text-slate-700">${doneItems.length} / ${total} zadań</div>
+            <div class="text-xs text-slate-500">czas: ${durLabel(doneMin)} z ${durLabel(totMin)} (${timePct}%)</div>
+          </div>
+        </div>
+        <div class="h-3 rounded-full bg-slate-100 overflow-hidden">
+          <div class="bar h-full rounded-full ${pct === 100 ? 'bg-emerald-500' : 'bg-indigo-500'}" style="width:${pct}%"></div>
+        </div>
+        <button data-action="plan-shift" ${undone ? '' : 'disabled'}
+          class="mt-3 w-full h-12 rounded-xl border border-amber-300 bg-amber-50 text-amber-800 font-semibold active:bg-amber-100 disabled:opacity-40 disabled:active:bg-amber-50">
+          ⏱ Przesuń niezrobione o +30 min${undone ? ` (${undone})` : ''}
+        </button>
+      </section>
+
+      <section class="mb-4">
+        ${items.length ? items.map(i => planItemHTML(i, isToday, nowMin)).join('') : `
+          <div class="text-center py-8 px-4 rounded-2xl border-2 border-dashed border-slate-200 text-slate-500">
+            <div class="text-3xl mb-2">🗓️</div>
+            <p class="font-medium">Brak bloków na ten dzień</p>
+            <p class="text-sm">Dodaj pierwszy blok czasowy poniżej.</p>
+            ${prevPlan.length ? `<button data-action="plan-copy-prev" class="mt-4 h-11 px-4 rounded-xl bg-slate-100 text-slate-700 font-semibold active:bg-slate-200">Skopiuj plan z poprzedniego dnia (${prevPlan.length})</button>` : ''}
+          </div>`}
+      </section>
+
+      <section id="planFormCard" class="${CARD} p-4 ${editing ? 'ring-2 ring-indigo-300' : ''}">
+        <form id="planForm" class="space-y-3" autocomplete="off">
+          <h2 class="${H2}">${editing ? 'Edytuj blok' : 'Dodaj blok czasowy'}</h2>
+          <div>
+            <label class="${LABEL}" for="pName">Nazwa zadania</label>
+            <input id="pName" name="name" required maxlength="120" placeholder="np. Trening nóg, Raport, Spacer" value="${esc(v.name)}" class="${INPUT}">
+          </div>
+          <div class="grid grid-cols-2 gap-3">
+            <div>
+              <label class="${LABEL}" for="pFrom">Od</label>
+              <input id="pFrom" type="time" name="from" required value="${v.from}" class="${INPUT} tabular-nums">
+            </div>
+            <div>
+              <label class="${LABEL}" for="pTo">Do</label>
+              <input id="pTo" type="time" name="to" required value="${v.to}" class="${INPUT} tabular-nums">
+            </div>
+          </div>
+          <div>
+            <span class="${LABEL}">Priorytet</span>
+            <div class="grid grid-cols-2 gap-2">
+              <label class="cursor-pointer">
+                <input type="radio" name="prio" value="normal" class="peer sr-only" ${v.prio !== 'high' ? 'checked' : ''}>
+                <span class="flex items-center justify-center h-12 rounded-xl border border-slate-300 font-semibold text-slate-600 peer-checked:bg-slate-800 peer-checked:text-white peer-checked:border-slate-800">Zwykły</span>
+              </label>
+              <label class="cursor-pointer">
+                <input type="radio" name="prio" value="high" class="peer sr-only" ${v.prio === 'high' ? 'checked' : ''}>
+                <span class="flex items-center justify-center h-12 rounded-xl border border-slate-300 font-semibold text-slate-600 peer-checked:bg-rose-600 peer-checked:text-white peer-checked:border-rose-600">Wysoki</span>
+              </label>
+            </div>
+          </div>
+          <div class="flex gap-2 pt-1">
+            ${editing ? '<button type="button" data-action="plan-cancel-edit" class="flex-1 h-12 rounded-xl bg-slate-100 text-slate-700 font-semibold active:bg-slate-200">Anuluj</button>' : ''}
+            <button type="submit" class="flex-[2] h-12 rounded-xl bg-indigo-600 text-white font-semibold active:bg-indigo-700">${editing ? 'Zapisz zmiany' : '+ Dodaj do planu'}</button>
+          </div>
+        </form>
+      </section>`;
+  }
+
+  function submitPlan(form) {
+    const fd = new FormData(form);
+    const name = String(fd.get('name') || '').trim();
+    const from = String(fd.get('from') || '');
+    const to = String(fd.get('to') || '');
+    const prio = fd.get('prio') === 'high' ? 'high' : 'normal';
+    if (!name) { toast('Wpisz nazwę zadania'); return; }
+    if (!/^\d{2}:\d{2}$/.test(from) || !/^\d{2}:\d{2}$/.test(to)) { toast('Podaj godziny od i do'); return; }
+    if (toMin(to) <= toMin(from)) { toast('Godzina „do” musi być późniejsza niż „od”'); return; }
+    const d = getDay();
+    if (planEditId) {
+      const it = d.plan.find(i => i.id === planEditId);
+      if (it) Object.assign(it, { name, from, to, prio });
+      planEditId = null;
+      toast('Zapisano zmiany');
+    } else {
+      d.plan.push({ id: uid(), name, from, to, prio, done: false });
+      toast('Dodano blok ' + from + '–' + to);
+    }
+    save();
+    render();
+  }
+
+  /* ---------------- SIŁOWNIA ---------------- */
+
+  const setVolume = s => parseNum(s.kg) * parseNum(s.reps);
+  const exVolume = ex => ex.sets.reduce((a, s) => a + setVolume(s), 0);
+  const validSets = ex => ex.sets.filter(s => parseNum(s.reps) > 0);
+
+  function gymTotals(d) {
+    let vol = 0, sets = 0;
+    d.gym.forEach(ex => { vol += exVolume(ex); sets += validSets(ex).length; });
+    return { vol, sets, exercises: d.gym.length };
+  }
+
+  function lastResult(name, beforeDate) {
+    const key = nameKey(name);
+    const dates = Object.keys(state.days).filter(k => k < beforeDate).sort().reverse();
+    for (const dt of dates) {
+      const ex = (state.days[dt].gym || []).find(e => nameKey(e.name) === key && validSets(e).length);
+      if (ex) {
+        const sets = validSets(ex);
+        const top = sets.reduce((b, s) => {
+          const kg = parseNum(s.kg), r = parseNum(s.reps);
+          if (!b || kg > b.kg || (kg === b.kg && r > b.reps)) return { kg, reps: r };
+          return b;
+        }, null);
+        return { date: dt, sets, top, volume: exVolume(ex) };
+      }
+    }
+    return null;
+  }
+
+  function knownExercises() {
+    const seen = new Map();
+    Object.keys(state.days).sort().reverse().forEach(dt => {
+      (state.days[dt].gym || []).forEach(ex => {
+        const k = nameKey(ex.name);
+        if (k && !seen.has(k)) seen.set(k, ex.name.trim());
+      });
+    });
+    return [...seen.values()];
+  }
+
+  const setLabel = s => `${fmt(parseNum(s.kg))} kg × ${fmt(parseNum(s.reps))}`;
+
+  function exerciseHTML(ex) {
+    const last = lastResult(ex.name, currentDate);
+    const vol = exVolume(ex);
+    return `
+      <div class="${CARD} p-4 mb-3" id="ex-${ex.id}">
+        <div class="flex items-start justify-between gap-2">
+          <h3 class="text-lg font-bold text-slate-900 break-words">${esc(ex.name)}</h3>
+          <button data-action="gym-del-ex" data-id="${ex.id}" aria-label="Usuń ćwiczenie" class="w-9 h-9 shrink-0 rounded-lg text-slate-400 flex items-center justify-center active:bg-rose-50 active:text-rose-600">${ICON_TRASH}</button>
+        </div>
+        ${last ? `
+          <div class="mt-2 rounded-xl bg-indigo-50 px-3 py-2 text-indigo-800">
+            <div class="text-sm">Ostatnio (${shortDate(last.date)}): <b>${setLabel(last.top)}</b></div>
+            <div class="text-xs text-indigo-700/80 mt-0.5">${last.sets.map(s => `${fmt(parseNum(s.kg))}×${fmt(parseNum(s.reps))}`).join(' · ')} · objętość ${fmt(last.volume)} kg</div>
+          </div>` : `
+          <div class="mt-2 rounded-xl bg-slate-50 px-3 py-2 text-sm text-slate-500">Brak wcześniejszych wyników – to pierwszy zapis.</div>`}
+
+        <div class="mt-3">
+          ${ex.sets.length ? `
+            <div class="grid grid-cols-[2rem_1fr_1fr_2.75rem] gap-2 text-[11px] font-semibold uppercase tracking-wide text-slate-400 px-1 mb-1">
+              <span>#</span><span class="text-center">Ciężar (kg)</span><span class="text-center">Powtórzenia</span><span></span>
+            </div>` : ''}
+          ${ex.sets.map((s, idx) => `
+            <div class="grid grid-cols-[2rem_1fr_1fr_2.75rem] gap-2 items-center mb-2">
+              <span class="text-center font-bold text-slate-400">${idx + 1}</span>
+              <input data-ex="${ex.id}" data-set="${s.id}" data-field="kg" inputmode="decimal" enterkeyhint="next" value="${esc(s.kg)}" placeholder="kg" aria-label="Seria ${idx + 1} ciężar w kg"
+                class="h-12 w-full text-center text-lg font-semibold tabular-nums rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+              <input data-ex="${ex.id}" data-set="${s.id}" data-field="reps" inputmode="numeric" enterkeyhint="done" value="${esc(s.reps)}" placeholder="powt." aria-label="Seria ${idx + 1} powtórzenia"
+                class="h-12 w-full text-center text-lg font-semibold tabular-nums rounded-xl border border-slate-300 focus:outline-none focus:ring-2 focus:ring-indigo-400">
+              <button data-action="gym-del-set" data-ex="${ex.id}" data-set="${s.id}" aria-label="Usuń serię ${idx + 1}" class="h-12 rounded-xl text-slate-400 text-2xl leading-none active:bg-rose-50 active:text-rose-600">×</button>
+            </div>`).join('')}
+        </div>
+        <button data-action="gym-add-set" data-id="${ex.id}" class="mt-1 w-full h-12 rounded-xl bg-indigo-600 text-white font-semibold active:bg-indigo-700">+ Dodaj serię</button>
+        <div class="mt-2 text-sm text-slate-600 flex justify-between">
+          <span>Objętość ćwiczenia</span>
+          <span><b id="vol-${ex.id}" class="tabular-nums">${fmt(vol)}</b> kg${last ? ` <span id="diff-${ex.id}">${diffBadge(vol, last.volume)}</span>` : ''}</span>
+        </div>
+      </div>`;
+  }
+
+  function diffBadge(now, prev) {
+    if (!prev || !now) return '';
+    const p = Math.round((now - prev) / prev * 100);
+    if (p === 0) return '<span class="text-xs text-slate-400">(=)</span>';
+    return p > 0 ? `<span class="text-xs font-semibold text-emerald-600">(+${p}%)</span>` : `<span class="text-xs font-semibold text-rose-500">(${p}%)</span>`;
+  }
+
+  function gymHTML() {
+    const d = peekDay();
+    const t = gymTotals(d);
+    const todayKeys = new Set(d.gym.map(e => nameKey(e.name)));
+    const known = knownExercises();
+    const chips = known.filter(n => !todayKeys.has(nameKey(n))).slice(0, 8);
+    const allNames = [...new Set([...known, ...EXERCISE_SUGGESTIONS])];
+
+    return `
+      <section class="${CARD} p-4 mb-4">
+        <div class="${H2}">Objętość treningowa</div>
+        <div class="flex items-end justify-between">
+          <div class="text-3xl font-bold text-slate-900 tabular-nums"><span id="gymTotalVol">${fmt(t.vol)}</span> <span class="text-lg font-semibold text-slate-500">kg</span></div>
+          <div class="text-right text-sm text-slate-600"><span id="gymTotalEx">${t.exercises}</span> ćw. · <span id="gymTotalSets">${t.sets}</span> serii</div>
+        </div>
+        <p class="text-xs text-slate-500 mt-1">Suma: ciężar × powtórzenia ze wszystkich serii tego dnia.</p>
+      </section>
+
+      <section class="${CARD} p-4 mb-4">
+        <form id="exForm" class="flex gap-2" autocomplete="off">
+          <input name="exName" list="exList" maxlength="80" placeholder="Dodaj ćwiczenie, np. Przysiad" class="${INPUT} flex-1" aria-label="Nazwa ćwiczenia">
+          <button type="submit" class="h-12 px-4 rounded-xl bg-indigo-600 text-white font-semibold active:bg-indigo-700 shrink-0">Dodaj</button>
+        </form>
+        <datalist id="exList">${allNames.map(n => `<option value="${esc(n)}"></option>`).join('')}</datalist>
+        ${chips.length ? `
+          <div class="mt-3 flex gap-2 overflow-x-auto no-scrollbar -mx-1 px-1">
+            ${chips.map(n => `<button data-action="gym-quick-add" data-name="${esc(n)}" class="shrink-0 h-10 px-3 rounded-full bg-slate-100 text-slate-700 text-sm font-medium active:bg-slate-200">+ ${esc(n)}</button>`).join('')}
+          </div>` : ''}
+      </section>
+
+      ${d.gym.length ? d.gym.map(exerciseHTML).join('') : `
+        <div class="text-center py-8 px-4 rounded-2xl border-2 border-dashed border-slate-200 text-slate-500">
+          <div class="text-3xl mb-2">🏋️</div>
+          <p class="font-medium">Brak ćwiczeń w tym dniu</p>
+          <p class="text-sm">Dodaj ćwiczenie powyżej – podpowiem Twój ostatni wynik.</p>
+        </div>`}`;
+  }
+
+  function addExercise(rawName) {
+    const name = String(rawName || '').trim().replace(/\s+/g, ' ');
+    if (!name) { toast('Wpisz nazwę ćwiczenia'); return; }
+    const d = getDay();
+    const existing = d.gym.find(e => nameKey(e.name) === nameKey(name));
+    if (existing) {
+      toast('To ćwiczenie jest już na liście');
+      const el = document.getElementById('ex-' + existing.id);
+      if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      return;
+    }
+    const last = lastResult(name, currentDate);
+    const first = last ? { kg: String(last.sets[0].kg), reps: String(last.sets[0].reps) } : { kg: '', reps: '' };
+    const ex = { id: uid(), name, sets: [{ id: uid(), ...first }] };
+    d.gym.push(ex);
+    save();
+    render();
+    const el = document.getElementById('ex-' + ex.id);
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+
+  function updateGymNumbers(exId) {
+    const d = peekDay();
+    const ex = d.gym.find(e => e.id === exId);
+    if (ex) {
+      const vol = exVolume(ex);
+      const v = document.getElementById('vol-' + exId);
+      if (v) v.textContent = fmt(vol);
+      const df = document.getElementById('diff-' + exId);
+      if (df) {
+        const last = lastResult(ex.name, currentDate);
+        df.innerHTML = last ? diffBadge(vol, last.volume) : '';
+      }
+    }
+    const t = gymTotals(d);
+    const tv = $('#gymTotalVol'); if (tv) tv.textContent = fmt(t.vol);
+    const ts = $('#gymTotalSets'); if (ts) ts.textContent = t.sets;
+    const te = $('#gymTotalEx'); if (te) te.textContent = t.exercises;
+  }
+
+  /* ---------------- MAKRO ---------------- */
+
+  function macroTotals(d) {
+    return d.meals.reduce((a, m) => ({ kcal: a.kcal + m.kcal, p: a.p + m.p, c: a.c + m.c, f: a.f + m.f }), { kcal: 0, p: 0, c: 0, f: 0 });
+  }
+
+  const macroLine = m => `${fmt(m.kcal)} kcal · B ${fmt(m.p)} · W ${fmt(m.c)} · T ${fmt(m.f)}`;
+
+  function goalBar(label, eaten, goal, unit, color) {
+    const pct = goal > 0 ? eaten / goal * 100 : 0;
+    const over = eaten > goal;
+    const rest = goal - eaten;
+    return `
+      <div>
+        <div class="flex justify-between items-baseline text-sm mb-1">
+          <span class="font-semibold text-slate-700">${label}</span>
+          <span class="tabular-nums"><b class="text-slate-900">${fmt(eaten)}</b><span class="text-slate-400"> / ${fmt(goal)} ${unit}</span></span>
+        </div>
+        <div class="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+          <div class="bar h-full rounded-full ${over ? 'bg-rose-500' : color}" style="width:${Math.min(100, pct)}%"></div>
+        </div>
+        <div class="text-[11px] mt-0.5 ${over ? 'text-rose-600 font-semibold' : 'text-slate-500'}">${over ? `+${fmt(-rest)} ${unit} ponad cel` : `zostało ${fmt(rest)} ${unit} · ${Math.round(pct)}%`}</div>
+      </div>`;
+  }
+
+  function macroHTML() {
+    const d = peekDay();
+    const t = macroTotals(d);
+    const g = state.goals;
+    const fKey = nameKey(templFilter);
+    const templates = [...state.templates].sort((a, b) => a.name.localeCompare(b.name, 'pl'));
+
+    return `
+      <section class="${CARD} p-4 mb-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="${H2}">Dzienny bilans</h2>
+          <button data-action="open-settings" class="h-9 px-3 rounded-lg bg-slate-100 text-slate-600 text-sm font-semibold active:bg-slate-200">Edytuj cele</button>
+        </div>
+        <div class="space-y-3">
+          ${goalBar('Kalorie', t.kcal, g.kcal, 'kcal', 'bg-orange-500')}
+          ${goalBar('Białko', t.p, g.p, 'g', 'bg-indigo-500')}
+          ${goalBar('Węglowodany', t.c, g.c, 'g', 'bg-amber-400')}
+          ${goalBar('Tłuszcze', t.f, g.f, 'g', 'bg-teal-500')}
+        </div>
+      </section>
+
+      <section class="${CARD} p-4 mb-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="${H2}">Moje ulubione posiłki</h2>
+          <span class="text-xs text-slate-400">${templates.length} szablonów</span>
+        </div>
+        ${templates.length > 4 ? `<input id="templFilter" type="search" placeholder="Szukaj szablonu…" value="${esc(templFilter)}" class="${INPUT} mb-3" aria-label="Szukaj szablonu">` : ''}
+        <div id="templList" class="space-y-2">
+          ${templates.length ? templates.map(m => `
+            <div class="templ-row flex items-center gap-2 rounded-xl border border-slate-200 p-2 pl-3 ${fKey && !nameKey(m.name).includes(fKey) ? 'hidden' : ''}" data-name="${esc(nameKey(m.name))}">
+              <div class="flex-1 min-w-0">
+                <div class="font-medium text-slate-900 truncate">${esc(m.name)}</div>
+                <div class="text-xs text-slate-500 tabular-nums">${macroLine(m)}</div>
+              </div>
+              <button data-action="templ-del" data-id="${m.id}" aria-label="Usuń szablon ${esc(m.name)}" class="w-9 h-11 shrink-0 rounded-lg text-slate-300 flex items-center justify-center active:bg-rose-50 active:text-rose-600">${ICON_TRASH}</button>
+              <button data-action="templ-add" data-id="${m.id}" class="h-11 px-3 shrink-0 rounded-xl bg-emerald-600 text-white text-sm font-semibold active:bg-emerald-700">+ Dodaj do dziś</button>
+            </div>`).join('') : '<p class="text-sm text-slate-500">Brak szablonów. Dodaj szybki wpis i zapisz go jako szablon.</p>'}
+        </div>
+      </section>
+
+      <section class="${CARD} p-4 mb-4">
+        <form id="quickForm" class="space-y-3" autocomplete="off">
+          <h2 class="${H2}">Szybki wpis</h2>
+          <input name="name" maxlength="100" placeholder="Nazwa, np. Kanapka z twarogiem" class="${INPUT}" aria-label="Nazwa posiłku">
+          <div class="grid grid-cols-4 gap-2">
+            <div><label class="${LABEL}" for="qK">kcal</label><input id="qK" name="kcal" inputmode="decimal" placeholder="auto" class="${INPUT} px-2 text-center"></div>
+            <div><label class="${LABEL}" for="qP">B (g)</label><input id="qP" name="p" inputmode="decimal" placeholder="0" class="${INPUT} px-2 text-center"></div>
+            <div><label class="${LABEL}" for="qC">W (g)</label><input id="qC" name="c" inputmode="decimal" placeholder="0" class="${INPUT} px-2 text-center"></div>
+            <div><label class="${LABEL}" for="qF">T (g)</label><input id="qF" name="f" inputmode="decimal" placeholder="0" class="${INPUT} px-2 text-center"></div>
+          </div>
+          <p class="text-xs text-slate-500">Puste kcal = wyliczone z makro (4·B + 4·W + 9·T).</p>
+          <div class="grid grid-cols-2 gap-2">
+            <button type="submit" value="add" class="h-12 rounded-xl bg-emerald-600 text-white font-semibold active:bg-emerald-700">Dodaj do dziś</button>
+            <button type="submit" value="addSave" class="h-12 rounded-xl border border-emerald-600 text-emerald-700 font-semibold active:bg-emerald-50">Dodaj + zapisz szablon</button>
+          </div>
+        </form>
+      </section>
+
+      <section class="${CARD} p-4">
+        <div class="flex items-center justify-between mb-3">
+          <h2 class="${H2}">Zjedzone (${d.meals.length})</h2>
+          ${d.meals.length ? `<span class="text-xs text-slate-500 tabular-nums">${fmt(t.kcal)} kcal</span>` : ''}
+        </div>
+        ${d.meals.length ? `<div class="divide-y divide-slate-100">
+          ${d.meals.map(m => `
+            <div class="flex items-center gap-2 py-2">
+              <div class="flex-1 min-w-0">
+                <div class="font-medium text-slate-900 truncate">${m.at ? `<span class="text-xs text-slate-400 tabular-nums mr-1">${esc(m.at)}</span>` : ''}${esc(m.name)}</div>
+                <div class="text-xs text-slate-500 tabular-nums">${macroLine(m)}</div>
+              </div>
+              <button data-action="meal-save-templ" data-id="${m.id}" aria-label="Zapisz jako szablon" title="Zapisz jako szablon" class="w-10 h-10 shrink-0 rounded-lg text-amber-500 flex items-center justify-center active:bg-amber-50">${ICON_STAR}</button>
+              <button data-action="meal-del" data-id="${m.id}" aria-label="Usuń wpis" class="w-10 h-10 shrink-0 rounded-lg text-slate-400 text-2xl leading-none active:bg-rose-50 active:text-rose-600">×</button>
+            </div>`).join('')}
+        </div>` : '<p class="text-sm text-slate-500">Nic jeszcze nie dodano w tym dniu.</p>'}
+      </section>`;
+  }
+
+  function nowHHMM() {
+    const n = new Date();
+    return pad(n.getHours()) + ':' + pad(n.getMinutes());
+  }
+
+  function addMealToDay(src) {
+    const d = getDay();
+    const m = normMeal({ name: src.name, kcal: src.kcal, p: src.p, c: src.c, f: src.f });
+    m.id = uid();
+    if (currentDate === todayStr()) m.at = nowHHMM();
+    d.meals.push(m);
+    save();
+    return m;
+  }
+
+  function saveTemplate(src) {
+    const key = nameKey(src.name);
+    const existing = state.templates.find(t => nameKey(t.name) === key);
+    if (existing) {
+      if (!confirm(`Szablon „${src.name}” już istnieje. Nadpisać jego wartości?`)) return false;
+      Object.assign(existing, { kcal: src.kcal, p: src.p, c: src.c, f: src.f, name: src.name });
+    } else {
+      state.templates.push(normMeal({ name: src.name, kcal: src.kcal, p: src.p, c: src.c, f: src.f }));
+    }
+    save();
+    return true;
+  }
+
+  function submitQuick(form, mode) {
+    const fd = new FormData(form);
+    const name = String(fd.get('name') || '').trim() || 'Szybki wpis';
+    const p = parseNum(fd.get('p')), c = parseNum(fd.get('c')), f = parseNum(fd.get('f'));
+    let kcal = parseNum(fd.get('kcal'));
+    if (!kcal) kcal = Math.round(p * 4 + c * 4 + f * 9);
+    if (kcal < 0 || p < 0 || c < 0 || f < 0) { toast('Wartości nie mogą być ujemne'); return; }
+    if (!kcal && !p && !c && !f) { toast('Podaj kalorie lub makroskładniki'); return; }
+    const entry = { name, kcal, p, c, f };
+    addMealToDay(entry);
+    let msg = `Dodano: ${name} (${fmt(kcal)} kcal)`;
+    if (mode === 'addSave') {
+      if (String(fd.get('name') || '').trim()) {
+        if (saveTemplate(entry)) msg += ' i zapisano szablon';
+      } else msg += ' – szablon wymaga nazwy';
+    }
+    toast(msg);
+    render();
+  }
+
+  /* ---------------- USTAWIENIA ---------------- */
+
+  function openSettings() {
+    const g = state.goals;
+    $('#gKcal').value = g.kcal;
+    $('#gP').value = g.p;
+    $('#gC').value = g.c;
+    $('#gF').value = g.f;
+    updateGoalsHint();
+    $('#modal').classList.remove('hidden');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeSettings() {
+    $('#modal').classList.add('hidden');
+    document.body.style.overflow = '';
+  }
+
+  function updateGoalsHint() {
+    const p = parseNum($('#gP').value), c = parseNum($('#gC').value), f = parseNum($('#gF').value);
+    const calc = Math.round(p * 4 + c * 4 + f * 9);
+    $('#goalsHint').textContent = `Makro z celów daje ok. ${fmt(calc)} kcal (4·B + 4·W + 9·T).`;
+  }
+
+  function saveGoals() {
+    const vals = { kcal: parseNum($('#gKcal').value), p: parseNum($('#gP').value), c: parseNum($('#gC').value), f: parseNum($('#gF').value) };
+    if (Object.values(vals).some(v => !(v > 0))) { toast('Wszystkie cele muszą być większe od zera'); return; }
+    state.goals = vals;
+    save();
+    closeSettings();
+    render();
+    toast('Zapisano cele');
+  }
+
+  function exportData() {
+    const data = {
+      app: 'dziennik-dnia', version: 1, exportedAt: new Date().toISOString(),
+      days: state.days, templates: state.templates, goals: state.goals
+    };
+    const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dziennik-dnia-${todayStr()}.json`;
+    document.body.appendChild(a);
+    a.click();
+    setTimeout(() => { URL.revokeObjectURL(url); a.remove(); }, 1500);
+    toast('Wyeksportowano dane do pliku JSON');
+  }
+
+  function importFile(file) {
+    if (!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      let parsed;
+      try { parsed = JSON.parse(String(reader.result)); }
+      catch (e) { toast('To nie jest poprawny plik JSON'); return; }
+      if (!parsed || typeof parsed !== 'object' || (typeof parsed.days !== 'object' && !Array.isArray(parsed.templates))) {
+        toast('Plik nie zawiera danych Dziennika Dnia');
+        return;
+      }
+      const dayCount = parsed.days && typeof parsed.days === 'object' ? Object.keys(parsed.days).length : 0;
+      const tplCount = Array.isArray(parsed.templates) ? parsed.templates.length : 0;
+      if (!confirm(`Zaimportować ${dayCount} dni i ${tplCount} szablonów?\nObecne dane zostaną zastąpione.`)) return;
+      const tab = state.tab;
+      state = normalize({ ...parsed, tab });
+      planEditId = null;
+      if (save()) {
+        closeSettings();
+        render();
+        toast('Zaimportowano dane');
+      }
+    };
+    reader.onerror = () => toast('Nie udało się odczytać pliku');
+    reader.readAsText(file);
+  }
+
+  function wipeAll() {
+    if (!confirm('Usunąć wszystkie dane (plany, treningi, posiłki, szablony, cele)? Tej operacji nie można cofnąć.')) return;
+    if (!confirm('Na pewno? Rozważ najpierw eksport kopii zapasowej.')) return;
+    state = normalize({ tab: state.tab });
+    planEditId = null;
+    save();
+    closeSettings();
+    render();
+    toast('Usunięto wszystkie dane');
+  }
+
+  /* ---------------- ZDARZENIA ---------------- */
+
+  document.addEventListener('click', e => {
+    const el = e.target.closest('[data-action]');
+    if (!el) return;
+    const a = el.dataset.action;
+    const id = el.dataset.id;
+
+    switch (a) {
+      case 'tab':
+        state.tab = el.dataset.tab;
+        planEditId = null;
+        save();
+        render();
+        window.scrollTo(0, 0);
+        break;
+      case 'prev-day':
+        currentDate = addDays(currentDate, -1); planEditId = null; render(); break;
+      case 'next-day':
+        currentDate = addDays(currentDate, 1); planEditId = null; render(); break;
+      case 'go-today':
+        if (currentDate !== todayStr()) { currentDate = todayStr(); planEditId = null; render(); }
+        break;
+      case 'open-settings': openSettings(); break;
+      case 'close-settings': closeSettings(); break;
+      case 'goals-calc': {
+        const p = parseNum($('#gP').value), c = parseNum($('#gC').value), f = parseNum($('#gF').value);
+        $('#gKcal').value = Math.round(p * 4 + c * 4 + f * 9);
+        break;
+      }
+      case 'export': exportData(); break;
+      case 'import': $('#importFile').value = ''; $('#importFile').click(); break;
+      case 'wipe': wipeAll(); break;
+
+      case 'plan-toggle': {
+        const it = getDay().plan.find(i => i.id === id);
+        if (it) { it.done = !it.done; save(); render(); }
+        break;
+      }
+      case 'plan-edit':
+        planEditId = id;
+        render();
+        $('#planFormCard').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        break;
+      case 'plan-cancel-edit':
+        planEditId = null; render(); break;
+      case 'plan-delete': {
+        const d = getDay();
+        const it = d.plan.find(i => i.id === id);
+        if (it && confirm(`Usunąć „${it.name}”?`)) {
+          d.plan = d.plan.filter(i => i.id !== id);
+          if (planEditId === id) planEditId = null;
+          save(); render();
+        }
+        break;
+      }
+      case 'plan-shift': {
+        const d = getDay();
+        let n = 0, clamped = false;
+        d.plan.forEach(i => {
+          if (i.done) return;
+          const f = toMin(i.from) + 30, t = toMin(i.to) + 30;
+          if (t > 1439) clamped = true;
+          i.from = fromMin(f);
+          i.to = fromMin(t);
+          n++;
+        });
+        save(); render();
+        toast(`Przesunięto ${n} ${n === 1 ? 'zadanie' : (n % 10 >= 2 && n % 10 <= 4 && (n % 100 < 10 || n % 100 >= 20) ? 'zadania' : 'zadań')} o 30 min${clamped ? ' (część obcięta do 23:59)' : ''}`);
+        break;
+      }
+      case 'plan-copy-prev': {
+        const prev = peekDay(addDays(currentDate, -1)).plan;
+        const d = getDay();
+        prev.forEach(i => d.plan.push({ id: uid(), name: i.name, from: i.from, to: i.to, prio: i.prio, done: false }));
+        save(); render();
+        toast('Skopiowano plan z poprzedniego dnia');
+        break;
+      }
+
+      case 'gym-quick-add': addExercise(el.dataset.name); break;
+      case 'gym-del-ex': {
+        const d = getDay();
+        const ex = d.gym.find(x => x.id === id);
+        if (ex && confirm(`Usunąć ćwiczenie „${ex.name}” wraz z seriami?`)) {
+          d.gym = d.gym.filter(x => x.id !== id);
+          save(); render();
+        }
+        break;
+      }
+      case 'gym-add-set': {
+        const ex = getDay().gym.find(x => x.id === id);
+        if (!ex) break;
+        let src = ex.sets[ex.sets.length - 1];
+        if (!src) {
+          const last = lastResult(ex.name, currentDate);
+          src = last ? last.sets[0] : { kg: '', reps: '' };
+        }
+        ex.sets.push({ id: uid(), kg: String(src.kg), reps: String(src.reps) });
+        save(); render();
+        break;
+      }
+      case 'gym-del-set': {
+        const ex = getDay().gym.find(x => x.id === el.dataset.ex);
+        if (ex) {
+          ex.sets = ex.sets.filter(s => s.id !== el.dataset.set);
+          save(); render();
+        }
+        break;
+      }
+
+      case 'templ-add': {
+        const t = state.templates.find(x => x.id === id);
+        if (t) {
+          addMealToDay(t);
+          render();
+          toast(`Dodano: ${t.name} (+${fmt(t.kcal)} kcal, +${fmt(t.p)} g B)`);
+        }
+        break;
+      }
+      case 'templ-del': {
+        const t = state.templates.find(x => x.id === id);
+        if (t && confirm(`Usunąć szablon „${t.name}”? Wpisy w dziennikach zostaną.`)) {
+          state.templates = state.templates.filter(x => x.id !== id);
+          save(); render();
+        }
+        break;
+      }
+      case 'meal-del': {
+        const d = getDay();
+        d.meals = d.meals.filter(m => m.id !== id);
+        save(); render();
+        break;
+      }
+      case 'meal-save-templ': {
+        const m = peekDay().meals.find(x => x.id === id);
+        if (m && saveTemplate(m)) { render(); toast(`Zapisano szablon „${m.name}”`); }
+        break;
+      }
+    }
+  });
+
+  document.addEventListener('submit', e => {
+    const f = e.target;
+    e.preventDefault();
+    if (f.id === 'planForm') submitPlan(f);
+    else if (f.id === 'exForm') addExercise(new FormData(f).get('exName'));
+    else if (f.id === 'quickForm') submitQuick(f, e.submitter && e.submitter.value === 'addSave' ? 'addSave' : 'add');
+    else if (f.id === 'goalsForm') saveGoals();
+  });
+
+  document.addEventListener('input', e => {
+    const t = e.target;
+    if (t.dataset && t.dataset.field && t.dataset.ex) {
+      const ex = getDay().gym.find(x => x.id === t.dataset.ex);
+      const s = ex && ex.sets.find(x => x.id === t.dataset.set);
+      if (s) {
+        s[t.dataset.field] = t.value.replace(/[^\d.,]/g, '').slice(0, 7);
+        if (t.value !== s[t.dataset.field]) t.value = s[t.dataset.field];
+        save();
+        updateGymNumbers(ex.id);
+      }
+    } else if (t.id === 'templFilter') {
+      templFilter = t.value;
+      const k = nameKey(templFilter);
+      document.querySelectorAll('.templ-row').forEach(r => r.classList.toggle('hidden', !!k && !r.dataset.name.includes(k)));
+    } else if (['gP', 'gC', 'gF'].includes(t.id)) {
+      updateGoalsHint();
+    }
+  });
+
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape' && !$('#modal').classList.contains('hidden')) closeSettings();
+    if (e.key === 'Enter' && e.target.dataset && e.target.dataset.field === 'kg') {
+      e.preventDefault();
+      const reps = e.target.parentElement.querySelector('[data-field="reps"]');
+      if (reps) reps.focus();
+    }
+  });
+
+  $('#importFile').addEventListener('change', e => importFile(e.target.files && e.target.files[0]));
+
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState === 'visible') {
+      const fresh = load();
+      state = { ...fresh, tab: state.tab };
+      const active = document.activeElement;
+      if (!active || !active.matches('input, textarea, select')) render();
+    }
+  });
+
+  setInterval(() => {
+    const active = document.activeElement;
+    if (state.tab === 'plan' && currentDate === todayStr() && (!active || !active.matches('input, textarea, select'))) render();
+  }, 60000);
+
+  save();
+  render();
+})();
+</script>
+</body>
+</html>
